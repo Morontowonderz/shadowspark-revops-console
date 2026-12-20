@@ -1,0 +1,6 @@
+{
+  "name": "ShadowSpark Grounded RevOps & Eval Gate",
+  "description": "A read-only Grounded RevOps and 1-5 Eval Gate dashboard with an interactive 5-niche Revenue Concierge sandbox for ShadowSpark Technologies, powered by Gemini.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
