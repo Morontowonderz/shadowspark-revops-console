@@ -1,3 +1,4 @@
+import { ingest } from "./server/leads.mjs";
 import http from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
@@ -54,6 +55,7 @@ function sendText(res, status, text) {
 const server = http.createServer(async (req, res) => {
   try {
     if ((req.url ?? '').startsWith('/api/')) {
+      if (req.url === "/api/leads") return await ingest(req, res);
       const handled = await handleGeminiApi(req, res);
       if (handled) return;
     }
