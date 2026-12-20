@@ -42,3 +42,13 @@ npm run build  # production build to dist/
 - `lo2` maps strictly to `Morontowonderz/lodgist-app#2`; `Morontowonderz/lodgist#132` hard-fails.
 - Missing Drive/Gmail evidence yields `UNVERIFIED_EXTERNAL_ABSENCE` and never marks internal review tasks incomplete.
 - `lo2` and `web3` stay unconditionally behind `MANUAL_APPROVAL_REQUIRED`.
+
+## Signed audit lead inbox
+
+The production Node server accepts POST /api/leads. Leave forwarding disabled until the owner approves the database, retention policy and recipients. No lead is sent to Gemini or exposed through a listing API.
+
+1. In an isolated PostgreSQL database, apply server/leads.sql as the owner. Give the receiver a dedicated role with schema usage, INSERT and SELECT(event_id) only. Use a verified TLS connection for LEAD_DATABASE_URL.
+2. Set SHADOWSPARK_LEAD_WEBHOOK_SECRET on both servers through their secret stores. Use at least 32 random bytes encoded as hex. Never put the key in the URL or Vite variables.
+3. Run node --test server/leads.test.mjs. Test with a synthetic submission on staging before setting the website's SHADOWSPARK_LEAD_WEBHOOK_URL to the reviewed HTTPS endpoint. Disable by removing the sender URL.
+4. Sign exact JSON bytes with HMAC-SHA256 in X-ShadowSpark-Signature as lowercase hex. The signed submittedAt timestamp must be within five minutes. The maximum body is 8192 bytes. Only 204 acknowledges persistence. Retries must reuse the original bytes for deduplication. Re-created events count as separate submissions.
+5. The website keeps its own database save path. There is no background retry or operator inbox UI in this change.
