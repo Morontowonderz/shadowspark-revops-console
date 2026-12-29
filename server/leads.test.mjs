@@ -29,6 +29,7 @@ test('only acknowledges fresh, authenticated, durable audit events', async t => 
   assert.equal(await send(lead,'wrong'),401);
   assert.equal(await send({...lead,submittedAt:new Date(0).toISOString()}),401);
   assert.equal(await send({...lead,unknown:true}),422);
+  assert.equal(await send({...lead,eventId:"invalid"}),422);
   assert.equal(await send({...lead,notes:'x'.repeat(9000)}),413);
   fail=true;
   assert.equal(await send(lead),503);
@@ -36,4 +37,18 @@ test('only acknowledges fresh, authenticated, durable audit events', async t => 
   fail=false;
   assert.equal(await send(lead),204);
   assert.deepEqual(saved,[lead]);
+});
+
+test('uses signed event identity across fresh attempts and retains legacy byte identity', async () => {
+  const { persist } = await import('./leads.mjs');
+  const ids = [];
+  const db = { query: async (_sql, [id]) => ids.push(id) };
+  const eventId = 'bfabc423-7321-455b-8e34-d994aa575ae3';
+  for (const submittedAt of ['2026-01-01T00:00:00Z', '2026-01-01T00:30:00Z']) {
+    const data = { eventId, submittedAt };
+    await persist(Buffer.from(JSON.stringify(data)), data, db);
+  }
+  await persist(Buffer.from('{}'), {}, db);
+  assert.deepEqual(ids.slice(0, 2), [eventId, eventId]);
+  assert.match(ids[2], /^[a-f0-9]{64}$/);
 });

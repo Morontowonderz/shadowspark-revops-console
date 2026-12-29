@@ -4,6 +4,7 @@ import { z } from 'zod';
 
 const schema = z.object({
   leadSource: z.literal('revenue-concierge-audit'),
+  eventId: z.string().uuid().optional(),
   submittedAt: z.string().datetime(),
   source: z.enum(['audit_modal', 'booking_locked']),
   niche: z.string().trim().min(1).max(60),
@@ -24,7 +25,7 @@ export async function persist(body, data, db) {
     db = pool;
   }
   await db.query('INSERT INTO public.audit_lead_inbox(event_id,payload) VALUES ($1,$2::jsonb) ON CONFLICT (event_id) DO NOTHING',
-    [createHash('sha256').update(body).digest('hex'), JSON.stringify(data)]);
+    [data.eventId ?? createHash('sha256').update(body).digest('hex'), JSON.stringify(data)]);
 }
 
 export async function ingest(req, res, save = persist) {
